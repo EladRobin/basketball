@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>העלאת קבצים בסגנון כדורסל</title>
+<style>
+:root{--bg:#eef1f7;--card:#fff;--ink:#14213d;--muted:#5b6785;--line:#d5dbe8;--rim:#e8590c;--board:#fff;--ok:#1b9e5a;--court:#e3e8f3;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1424;--card:#171f36;--ink:#e8ecf8;--muted:#9aa6c6;--line:#2b3556;--board:#202a47;--court:#121a30;--ok:#4cd08a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1424;--card:#171f36;--ink:#e8ecf8;--muted:#9aa6c6;--line:#2b3556;--board:#202a47;--court:#121a30;--ok:#4cd08a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Heebo","Assistant",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100%;display:flex;justify-content:center}
+main{width:100%;max-width:520px;padding:16px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 2px;font-weight:800}
+header p{margin:0;color:var(--muted);font-size:14px}
+.count{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.count b{font-size:16px;color:var(--ok)}
+.actions{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;font-weight:600;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--rim);outline-offset:2px}
+#stage{direction:ltr;position:relative;height:400px;border-radius:18px;background:var(--court);border:1px solid var(--line);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage.over{outline:3px dashed var(--rim);outline-offset:-6px}
+#board{position:absolute;top:18px;left:50%;width:132px;height:84px;margin-left:-66px;background:var(--board);border:2px solid var(--line);border-radius:8px;text-align:center;direction:rtl;padding-top:14px;font-size:13px;font-weight:700}
+#board small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:2px}
+#board i{display:block;font-style:normal;font-size:18px;line-height:1}
+#rim{position:absolute;top:104px;left:50%;width:84px;height:6px;margin-left:-42px;background:var(--rim);border-radius:4px}
+#net{position:absolute;top:109px;left:50%;width:76px;height:54px;margin-left:-38px;transform-origin:top center}
+#net.wob{animation:wob .6s ease-out}
+@keyframes wob{0%{transform:scaleY(1)}25%{transform:scaleY(1.35) skewX(6deg)}55%{transform:scaleY(.9) skewX(-4deg)}100%{transform:scaleY(1)}}
+.dot{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--rim);opacity:0;pointer-events:none}
+#ball{position:absolute;left:0;top:0;width:34px;height:42px;cursor:grab;will-change:transform;touch-action:none}
+#ball:active{cursor:grabbing}
+#ball .doc{width:34px;height:42px;background:#fff;border:2px solid var(--ink);border-radius:5px;position:relative;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+#ball .doc::before{content:"";position:absolute;left:5px;right:5px;top:9px;height:3px;background:var(--line);box-shadow:0 7px 0 var(--line),0 14px 0 var(--line)}
+#ball .tag{position:absolute;left:3px;bottom:3px;background:var(--rim);color:#fff;font:700 8px/1 system-ui,sans-serif;padding:2px 3px;border-radius:2px}
+#ball.pop{animation:pop .3s ease-out}
+@keyframes pop{from{opacity:0;scale:.4}to{opacity:1;scale:1}}
+#fname{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:12px;color:var(--muted);pointer-events:none;direction:ltr}
+#hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:var(--muted);direction:rtl;pointer-events:none}
+.plus{position:absolute;top:70px;left:50%;margin-left:46px;font-weight:800;color:var(--rim);font-size:22px;pointer-events:none;animation:up .9s ease-out forwards}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}
+#list{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+#list li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.row span:first-child{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+.row span:last-child{color:var(--muted);font-size:12px;white-space:nowrap}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--rim);transition:width .15s}
+li.done .bar div{background:var(--ok)}
+li.done .row span:last-child{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){#net.wob,.plus,#ball.pop{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>העלאת קבצים</h1><p>קולעים את הקובץ לסל כדי להעלות אותו.</p></div>
+    <div class="count">הועלו: <b id="cnt">0</b></div>
+  </header>
+  <div class="actions">
+    <label class="btn" tabindex="0" id="browse">בחירת קבצים<input id="file" type="file" multiple hidden></label>
+    <button class="btn primary" id="auto" type="button">קלעו בשבילי</button>
+  </div>
+
+  <div id="stage" aria-label="אזור קליעה והעלאה">
+    <div id="board"><i>⤒</i>גררו קבצים לכאן<small>או קלעו אותם לסל</small></div>
+    <svg id="net" viewBox="0 0 76 54" fill="none" stroke="var(--muted)" stroke-width="1.5" aria-hidden="true">
+      <path d="M2 0 L16 54 M20 0 L28 54 M38 0 L38 54 M56 0 L48 54 M74 0 L60 54"/>
+      <path d="M4 14 H72 M9 30 H67 M15 44 H61"/>
+    </svg>
+    <div id="rim"></div>
+    <div id="fname"></div>
+    <div id="ball" role="button" aria-label="קובץ לקליעה"><div class="doc"><span class="tag">FILE</span></div></div>
+    <div id="hint">משכו את הקובץ לאחור ושחררו</div>
+  </div>
+
+  <ul id="list" aria-live="polite"></ul>
+</main>
+
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)};
+  var stage=$('#stage'),ball=$('#ball'),net=$('#net'),hint=$('#hint'),fname=$('#fname'),list=$('#list'),cntEl=$('#cnt');
+  var G=1400,R=15,K=10,MAXPULL=110,RIM_Y=107,RIM_HALF=40;
+  var W=0,H=0,cx=0,O={x:0,y:0};
+  var b={x:0,y:0,vx:0,vy:0,rot:0,flying:false,drag:false,scored:false};
+  var queue=[],uploaded=0,cur=null;
+  var dots=[];
+  for(var i=0;i<14;i++){var d=document.createElement('div');d.className='dot';stage.appendChild(d);dots.push(d);}
+
+  /* ---- Replace this with your real upload (fetch / XHR / SDK) ---- */
+  function uploadFile(file,onProgress){
+    return new Promise(function(resolve){
+      var p=0;
+      var t=setInterval(function(){
+        p+=Math.random()*12+4;
+        if(p>=100){clearInterval(t);onProgress(100);resolve();}else onProgress(p);
+      },180);
+    });
+  }
+  /* ------------------------------------------------------------- */
+
+  function fmt(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(0)+' KB':(n/1048576).toFixed(1)+' MB';}
+  function dummy(){return new File([new Uint8Array(2048)],'dummy_file.pdf',{type:'application/pdf'});}
+  function nextFile(){cur=queue[0]||dummy();fname.textContent=cur.name;}
+
+  function addUpload(file){
+    var li=document.createElement('li');
+    li.innerHTML='<div class="row"><span></span><span></span></div><div class="bar"><div></div></div>';
+    li.firstChild.children[0].textContent=file.name;
+    var status=li.firstChild.children[1],fill=li.querySelector('.bar div');
+    status.textContent=fmt(file.size)+' · מעלה 0%';
+    list.prepend(li);
+    uploadFile(file,function(p){fill.style.width=p+'%';status.textContent=fmt(file.size)+' · מעלה '+Math.round(p)+'%';})
+      .then(function(){li.classList.add('done');status.textContent='הועלה ✓';uploaded++;cntEl.textContent=uploaded;})
+      .catch(function(){status.textContent='ההעלאה נכשלה';});
+  }
+
+  function swish(){
+    net.classList.remove('wob');void net.getBoundingClientRect();net.classList.add('wob');
+    var p=document.createElement('div');p.className='plus';p.textContent='+1';stage.appendChild(p);
+    setTimeout(function(){p.remove();},950);
+  }
+
+  function place(){
+    ball.style.transform='translate('+(b.x-17)+'px,'+(b.y-21)+'px) rotate('+b.rot+'deg)';
+  }
+  function layout(){
+    W=stage.clientWidth;H=stage.clientHeight;cx=W/2;O={x:cx,y:H-70};
+    if(!b.flying&&!b.drag){b.x=O.x;b.y=O.y;place();}
+  }
+  function hideDots(){dots.forEach(function(d){d.style.opacity=0;});}
+  function showDots(vx,vy){
+    var x=b.x,y=b.y;
+    dots.forEach(function(d,i){
+      var t=(i+1)*0.09;
+      var px=b.x+vx*t,py=b.y+vy*t+0.5*G*t*t;
+      d.style.left=px+'px';d.style.top=py+'px';d.style.opacity=py>-10?(0.8-i*0.04):0;
+    });
+  }
+
+  function launch(vx,vy){
+    b.vx=vx;b.vy=vy;b.flying=true;b.scored=false;hideDots();hint.textContent='';
+  }
+  function reset(missed){
+    b.flying=false;b.scored=false;b.vx=b.vy=0;b.rot=0;b.x=O.x;b.y=O.y;place();
+    nextFile();
+    ball.classList.remove('pop');void ball.offsetWidth;ball.classList.add('pop');
+    hint.textContent=missed?'כמעט! משכו לאחור וקלעו שוב.':'משכו את הקובץ לאחור ושחררו';
+  }
+  function score(){
+    b.scored=true;swish();
+    var f=cur;if(queue[0]===f)queue.shift();
+    addUpload(f);
+  }
+
+  function step(dt){
+    var py=b.y;
+    b.vy+=G*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vx*dt*0.25;
+    if(!b.scored){
+      [cx-RIM_HALF,cx+RIM_HALF].forEach(function(rx){
+        var dx=b.x-rx,dy=b.y-RIM_Y,d=Math.hypot(dx,dy),m=R+4;
+        if(d<m&&d>0){
+          var nx=dx/d,ny=dy/d;b.x=rx+nx*m;b.y=RIM_Y+ny*m;
+          var dot=b.vx*nx+b.vy*ny;
+          if(dot<0){b.vx=(b.vx-1.6*dot*nx)*.8;b.vy=(b.vy-1.6*dot*ny)*.8;}
+        }
+      });
+      if(b.vy>0&&py<RIM_Y&&b.y>=RIM_Y&&Math.abs(b.x-cx)<RIM_HALF-4)score();
+    }else{
+      b.vx*=.9;b.x+=(cx-b.x)*.15;
+    }
+    if(b.x<R){b.x=R;b.vx=Math.abs(b.vx)*.6;}
+    if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx)*.6;}
+    place();
+    if(b.scored&&b.y>RIM_Y+75)reset(false);
+    else if(!b.scored&&b.y>H+40)reset(true);
+  }
+  var last=0;
+  function tick(t){
+    var dt=Math.min((t-last)/1000||0,0.033);last=t;
+    if(b.flying)step(dt);
+    requestAnimationFrame(tick);
+  }
+
+  /* drag to aim */
+  ball.addEventListener('pointerdown',function(e){
+    if(b.flying)return;
+    b.drag=true;ball.setPointerCapture(e.pointerId);e.preventDefault();
+  });
+  ball.addEventListener('pointermove',function(e){
+    if(!b.drag)return;
+    var r=stage.getBoundingClientRect();
+    var dx=e.clientX-r.left-O.x,dy=e.clientY-r.top-O.y,d=Math.hypot(dx,dy);
+    if(d>MAXPULL){dx*=MAXPULL/d;dy*=MAXPULL/d;}
+    b.x=O.x+dx;b.y=O.y+dy;b.rot=0;place();
+    showDots((O.x-b.x)*K,(O.y-b.y)*K);
+  });
+  function release(){
+    if(!b.drag)return;b.drag=false;
+    var vx=(O.x-b.x)*K,vy=(O.y-b.y)*K;
+    if(Math.hypot(vx,vy)<K*20){b.x=O.x;b.y=O.y;place();hideDots();return;}
+    launch(vx,vy);
+  }
+  ball.addEventListener('pointerup',release);
+  ball.addEventListener('pointercancel',release);
+
+  /* auto shot */
+  $('#auto').addEventListener('click',function(){
+    if(b.flying||b.drag)return;
+    b.x=O.x+(Math.random()<.5?-1:1)*(50+Math.random()*60);place();
+    var apex=95,vy=-Math.sqrt(2*G*(b.y-(RIM_Y-apex)));
+    var T=Math.abs(vy)/G+Math.sqrt(2*apex/G);
+    launch((cx-b.x)/T,vy);
+  });
+
+  /* browse files */
+  $('#file').addEventListener('change',function(e){
+    Array.prototype.forEach.call(e.target.files,function(f){queue.push(f);});
+    e.target.value='';
+    if(!b.flying){nextFile();}
+    hint.textContent=queue.length+' קבצים מחכים לקליעה';
+  });
+  $('#browse').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click();}});
+
+  /* drop real files onto the hoop */
+  stage.addEventListener('dragover',function(e){e.preventDefault();stage.classList.add('over');});
+  stage.addEventListener('dragleave',function(){stage.classList.remove('over');});
+  stage.addEventListener('drop',function(e){
+    e.preventDefault();stage.classList.remove('over');
+    var fs=e.dataTransfer&&e.dataTransfer.files;if(!fs||!fs.length)return;
+    Array.prototype.forEach.call(fs,function(f,i){setTimeout(function(){swish();addUpload(f);},i*250);});
+  });
+
+  window.addEventListener('resize',layout);
+  layout();nextFile();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
